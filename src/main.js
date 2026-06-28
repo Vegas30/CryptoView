@@ -34,13 +34,26 @@ class App {
       getExchange: () => this.exchange,
     });
 
-    this.chart = new ChartComponent('chart-container');
+    // Chart component
+    this.chart = this._initChart();
+    if (!this.chart) {
+      console.error('Chart component initialization failed');
+    }
 
     // Loading element
     this.chartLoading = document.getElementById('chart-loading');
 
     // Init
     this._init();
+  }
+
+  _initChart() {
+    try {
+      return new ChartComponent('chart-container');
+    } catch (err) {
+      console.error('Failed to initialize chart component:', err);
+      return null;
+    }
   }
 
   async _init() {
@@ -77,14 +90,26 @@ class App {
     this._showChartLoading(true);
 
     try {
+      if (!this.chart) {
+        throw new Error('Chart component not initialized');
+      }
       const candles = await fetchCandles(this.exchange, this.currentSymbol, this.timeframe);
       this.chart.setData(candles);
 
+      // Save first close for change calculation
+      if (candles.length > 0) {
+        this._firstClose = candles[0].close;
+      } else {
+        this._firstClose = null;
+      }
+
       // Update price info from last candle
-      if (candles.length >= 2) {
+      if (candles.length > 0) {
         const last = candles[candles.length - 1];
         const first = candles[0];
-        const changePercent = ((last.close - first.close) / first.close) * 100;
+        const changePercent = candles.length >= 2
+          ? ((last.close - first.close) / first.close) * 100
+          : 0;
         this.header.updatePrice(last.close, changePercent);
       }
 
@@ -97,8 +122,14 @@ class App {
       });
 
     } catch (err) {
-      console.error('Failed to load chart data:', err);
-      this._showToast('Ошибка загрузки данных графика');
+      console.error('=== CHART LOAD ERROR ===');
+      console.error('Exchange:', this.exchange);
+      console.error('Symbol:', this.currentSymbol);
+      console.error('Timeframe:', this.timeframe);
+      console.error('Error name:', err.name);
+      console.error('Error message:', err.message);
+      console.error('Error stack:', err.stack);
+      this._showToast('Ошибка загрузки данных графика: ' + err.message);
     } finally {
       this.isLoading = false;
       this._showChartLoading(false);
@@ -106,11 +137,11 @@ class App {
   }
 
   _calcChange(currentClose) {
-    // Simple approximation — compare to session start
+    // Compare to first visible candle's close for approximate session change
     try {
-      const cached = this.pairsCache[this.exchange];
-      // No pre-calculated change available, return null
-      return null;
+      if (!this.chart || !this._firstClose) return null;
+      if (!this._firstClose || this._firstClose === 0) return null;
+      return ((currentClose - this._firstClose) / this._firstClose) * 100;
     } catch {
       return null;
     }
@@ -131,7 +162,6 @@ class App {
     await this._loadPairs(exchange);
 
     // Try to find the same pair on the new exchange
-    const newSymbol = getSymbolForExchange(exchange, this.currentPair.base, this.currentPair.quote);
     const pairs = this.pairsCache[exchange] || [];
     const found = pairs.find(p => p.base === this.currentPair.base && p.quote === this.currentPair.quote);
 

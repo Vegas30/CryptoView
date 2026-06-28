@@ -59,8 +59,14 @@ export class Header {
   setPair(displayName, exchange) {
     this.pairEl.textContent = displayName;
     this.exchangeBadge.textContent = exchange === 'binance' ? 'Binance' : 'OKX';
-    this.exchangeBadge.style.background = exchange === 'binance' ? '#f0b90b' : '#fff';
-    this.exchangeBadge.style.color = exchange === 'binance' ? '#131722' : '#131722';
+    if (exchange === 'binance') {
+      this.exchangeBadge.style.background = '#f0b90b';
+      this.exchangeBadge.style.color = '#131722';
+    } else {
+      this.exchangeBadge.style.background = '#000';
+      this.exchangeBadge.style.color = '#fff';
+      this.exchangeBadge.style.border = '1px solid #2a2e39';
+    }
   }
 
   /**
@@ -74,10 +80,10 @@ export class Header {
       return;
     }
 
-    // Format price
+    // Format price — avoid scientific notation for small numbers
     const priceStr = price >= 1
       ? price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-      : price.toPrecision(6);
+      : price.toFixed(8).replace(/\.?0+$/, '');
     this.priceEl.textContent = priceStr;
 
     // Color based on change

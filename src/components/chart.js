@@ -3,11 +3,14 @@
  * Lightweight Charts wrapper for candlestick display
  */
 
-import { createChart, ColorType, CrosshairMode } from 'lightweight-charts';
+import { createChart, ColorType, CrosshairMode, CandlestickSeries, HistogramSeries } from 'lightweight-charts';
 
 export class ChartComponent {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
+    if (!this.container) {
+      throw new Error(`Chart container #${containerId} not found in DOM`);
+    }
     this.chart = null;
     this.candleSeries = null;
     this.volumeSeries = null;
@@ -18,9 +21,12 @@ export class ChartComponent {
   }
 
   _initChart() {
+    // Ensure container has minimum dimensions
+    const width = this.container.clientWidth || 800;
+    const height = this.container.clientHeight || 400;
     this.chart = createChart(this.container, {
-      width: this.container.clientWidth,
-      height: this.container.clientHeight,
+      width,
+      height,
       layout: {
         background: { type: ColorType.Solid, color: '#0f1118' },
         textColor: '#787b86',
@@ -61,7 +67,7 @@ export class ChartComponent {
     });
 
     // Candlestick series
-    this.candleSeries = this.chart.addCandlestickSeries({
+    this.candleSeries = this.chart.addSeries(CandlestickSeries, {
       upColor: '#26a69a',
       downColor: '#ef5350',
       borderUpColor: '#26a69a',
@@ -71,7 +77,7 @@ export class ChartComponent {
     });
 
     // Volume series as histogram
-    this.volumeSeries = this.chart.addHistogramSeries({
+    this.volumeSeries = this.chart.addSeries(HistogramSeries, {
       priceFormat: { type: 'volume' },
       priceScaleId: 'volume',
     });
@@ -153,7 +159,7 @@ export class ChartComponent {
   }
 
   _updateOhlcvBar(param) {
-    if (!param || !param.time) {
+    if (!param || param.time === undefined || param.time === null) {
       return;
     }
     const candleData = param.seriesData.get(this.candleSeries);
@@ -174,7 +180,7 @@ export class ChartComponent {
     const fmt = (v) => {
       if (v === undefined || v === null) return '—';
       if (v >= 1) return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return v.toPrecision(6);
+      return v.toFixed(8).replace(/\.?0+$/, '');
     };
     const fmtVol = (v) => {
       if (!v) return '—';
