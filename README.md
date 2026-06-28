@@ -59,6 +59,7 @@ npm run build
 npm run preview
 ```
 
+<<<<<<< HEAD
 ## Использование
 
 1. Откройте приложение в браузере
@@ -90,3 +91,7 @@ CryptoView/
 ## Лицензия
 
 MIT
+=======
+## License
+ISC
+>>>>>>> d9f1fbb037620078e711f4d71a66441c25f6d42b
